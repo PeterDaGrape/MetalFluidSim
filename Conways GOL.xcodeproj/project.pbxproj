@@ -6,14 +6,24 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		94D137532EFAFFAA0021D58C /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D137512EFAFF9F0021D58C /* Renderer.swift */; };
+		94D137552EFB01D80021D58C /* Shaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = 94D137542EFB01D80021D58C /* Shaders.metal */; };
+		94D137572EFDD4FB0021D58C /* Simulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D137562EFDD4F40021D58C /* Simulator.swift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
-		94D137422EFAFDA10021D58C /* fluid_sim.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = fluid_sim.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		94D137422EFAFDA10021D58C /* Conway.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Conway.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		94D137502EFAFE2E0021D58C /* definitions.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = definitions.h; sourceTree = "<group>"; };
+		94D137512EFAFF9F0021D58C /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
+		94D137542EFB01D80021D58C /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders.metal; sourceTree = "<group>"; };
+		94D137562EFDD4F40021D58C /* Simulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Simulator.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		94D137442EFAFDA10021D58C /* fluid_sim */ = {
+		94D137442EFAFDA10021D58C /* conway */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = fluid_sim;
+			path = conway;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -32,15 +42,19 @@
 		94D137392EFAFDA10021D58C = {
 			isa = PBXGroup;
 			children = (
-				94D137442EFAFDA10021D58C /* fluid_sim */,
+				94D137442EFAFDA10021D58C /* conway */,
 				94D137432EFAFDA10021D58C /* Products */,
+				94D137502EFAFE2E0021D58C /* definitions.h */,
+				94D137542EFB01D80021D58C /* Shaders.metal */,
+				94D137512EFAFF9F0021D58C /* Renderer.swift */,
+				94D137562EFDD4F40021D58C /* Simulator.swift */,
 			);
 			sourceTree = "<group>";
 		};
 		94D137432EFAFDA10021D58C /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				94D137422EFAFDA10021D58C /* fluid_sim.app */,
+				94D137422EFAFDA10021D58C /* Conway.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,9 +62,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		94D137412EFAFDA10021D58C /* fluid_sim */ = {
+		94D137412EFAFDA10021D58C /* Conway */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 94D1374D2EFAFDA10021D58C /* Build configuration list for PBXNativeTarget "fluid_sim" */;
+			buildConfigurationList = 94D1374D2EFAFDA10021D58C /* Build configuration list for PBXNativeTarget "Conway" */;
 			buildPhases = (
 				94D1373E2EFAFDA10021D58C /* Sources */,
 				94D1373F2EFAFDA10021D58C /* Frameworks */,
@@ -61,13 +75,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				94D137442EFAFDA10021D58C /* fluid_sim */,
+				94D137442EFAFDA10021D58C /* conway */,
 			);
-			name = fluid_sim;
+			name = Conway;
 			packageProductDependencies = (
 			);
 			productName = fluid_sim;
-			productReference = 94D137422EFAFDA10021D58C /* fluid_sim.app */;
+			productReference = 94D137422EFAFDA10021D58C /* Conway.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -85,7 +99,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 94D1373D2EFAFDA10021D58C /* Build configuration list for PBXProject "fluid_sim" */;
+			buildConfigurationList = 94D1373D2EFAFDA10021D58C /* Build configuration list for PBXProject "Conways GOL" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -99,7 +113,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				94D137412EFAFDA10021D58C /* fluid_sim */,
+				94D137412EFAFDA10021D58C /* Conway */,
 			);
 		};
 /* End PBXProject section */
@@ -119,6 +133,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				94D137552EFB01D80021D58C /* Shaders.metal in Sources */,
+				94D137572EFDD4FB0021D58C /* Simulator.swift in Sources */,
+				94D137532EFAFFAA0021D58C /* Renderer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -278,6 +295,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = definitions.h;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,7";
@@ -322,6 +340,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = definitions.h;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,7";
@@ -332,7 +351,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		94D1373D2EFAFDA10021D58C /* Build configuration list for PBXProject "fluid_sim" */ = {
+		94D1373D2EFAFDA10021D58C /* Build configuration list for PBXProject "Conways GOL" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				94D1374B2EFAFDA10021D58C /* Debug */,
@@ -341,7 +360,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		94D1374D2EFAFDA10021D58C /* Build configuration list for PBXNativeTarget "fluid_sim" */ = {
+		94D1374D2EFAFDA10021D58C /* Build configuration list for PBXNativeTarget "Conway" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				94D1374E2EFAFDA10021D58C /* Debug */,
