@@ -15,21 +15,17 @@
 
 
 
-
 struct Vertex {
-    
     vector_float2 position;
     vector_float2 textureCoord;
-
 };
 
-
-
-
+// Information passed to shaders
 struct ShaderShared {
     
     float zoom;
     vector_float2 offset;
+    float dt;
 };
 
 

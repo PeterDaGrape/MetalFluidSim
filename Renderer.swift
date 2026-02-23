@@ -6,19 +6,26 @@
 //
 import MetalKit
 import simd
+import SwiftUI
 
 let timeFPSupdate: Double = 1.0
 
+func makePipelineDescriptor(device: MTLDevice, library: MTLLibrary?, vertexFunction: String, fragmentFunction: String) -> MTLRenderPipelineDescriptor {
+    let pipelineDescriptor = MTLRenderPipelineDescriptor()
+    pipelineDescriptor.vertexFunction = library?.makeFunction(name: vertexFunction)
+    pipelineDescriptor.fragmentFunction = library?.makeFunction(name: fragmentFunction)
+    pipelineDescriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+    return pipelineDescriptor
+}
+
 class Renderer: NSObject, MTKViewDelegate {
     
-    let simulation: Simulation
+    @ObservedObject var simulation: Simulation
     
     var frameCount = 0
-    var lastFrameTime: Double
     var lastFPSUpdate: Double = 0
-    var framesSinceLastUpdate: Int = 0
+    var lastFrameTime: CFTimeInterval = 0
     
-    var shared: Shared
     var parent: MetalView
     let vertexBuffer: MTLBuffer
     let sharedBuffer: MTLBuffer
@@ -29,9 +36,17 @@ class Renderer: NSObject, MTKViewDelegate {
     
     var metalDevice: MTLDevice!
     
-    let pipelineDescriptor: MTLRenderPipelineDescriptor
-    let pipelineState: MTLRenderPipelineState
+    let unsignedPipelineDescriptor: MTLRenderPipelineDescriptor
+    let unsignedPipelineState: MTLRenderPipelineState
     
+    let signedPipelineDescriptor: MTLRenderPipelineDescriptor
+    let signedPipelineState: MTLRenderPipelineState
+    
+    let arrowPipelineDescriptor: MTLRenderPipelineDescriptor
+    let arrowPipelineState: MTLRenderPipelineState
+    
+    
+    var pipelineState: MTLRenderPipelineState!
     
     let metalCommandQueue: MTLCommandQueue!
     
@@ -42,12 +57,10 @@ class Renderer: NSObject, MTKViewDelegate {
         Vertex(position: [1, 1], textureCoord: [1, 0])
     ]
     
-    init(_ parent: MetalView, shared: Shared) {
+    init(_ parent: MetalView, simulation: Simulation) {
         self.parent = parent
-        self.shared = shared
         
         
-        lastFrameTime = CACurrentMediaTime()
        
         if let metalDevice = MTLCreateSystemDefaultDevice() {
             self.metalDevice = metalDevice
@@ -56,23 +69,50 @@ class Renderer: NSObject, MTKViewDelegate {
         }
         
         let library = metalDevice.makeDefaultLibrary()
-
+        
     
-        simulation = Simulation(device: metalDevice, library: library, simShared: shared.simShared);
+        self.simulation = simulation
 
+        simulation.start(device: metalDevice, library: library!)
         
-        
-        pipelineDescriptor = MTLRenderPipelineDescriptor()
-        pipelineDescriptor.vertexFunction = library?.makeFunction(name: "vertexShader")
-        pipelineDescriptor.fragmentFunction = library?.makeFunction(name: "fragmentShader")
-        pipelineDescriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
-        
-        
+        // Pipeline for unsigned textures
+        unsignedPipelineDescriptor = makePipelineDescriptor(device: metalDevice, library: library, vertexFunction: "vertexShader", fragmentFunction: "fragmentShader")
+
         do {
-            try pipelineState = metalDevice.makeRenderPipelineState(descriptor: pipelineDescriptor)
+            try unsignedPipelineState = metalDevice.makeRenderPipelineState(descriptor: unsignedPipelineDescriptor)
         } catch {
             fatalError("Something went wrong creating pipeline state")
         }
+        
+        
+        // Pipeline for signed textures
+        signedPipelineDescriptor = makePipelineDescriptor(device: metalDevice, library: library, vertexFunction: "vertexShader", fragmentFunction: "signedFragmentShader")
+
+        do {
+            try signedPipelineState = metalDevice.makeRenderPipelineState(descriptor: signedPipelineDescriptor)
+        } catch {
+            fatalError("Something went wrong creating pipeline state")
+        }
+        
+        
+        
+        arrowPipelineDescriptor = makePipelineDescriptor(device: metalDevice, library: library, vertexFunction: "arrowVertexShader", fragmentFunction: "arrowFragmentShader")
+
+        
+        arrowPipelineDescriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        // Enable standard alpha blending
+        arrowPipelineDescriptor.colorAttachments[0].isBlendingEnabled = true
+        arrowPipelineDescriptor.colorAttachments[0].rgbBlendOperation = .add
+        arrowPipelineDescriptor.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
+        arrowPipelineDescriptor.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
+        
+        
+        do {
+            try arrowPipelineState = metalDevice.makeRenderPipelineState(descriptor: arrowPipelineDescriptor)
+        } catch {
+            fatalError("Something went wrong creating arrow pipeline state")
+        }
+        
         
         metalCommandQueue = metalDevice.makeCommandQueue()
         
@@ -86,53 +126,11 @@ class Renderer: NSObject, MTKViewDelegate {
     
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
         
-        
-        
-        let width  = Int(size.width)
-        let height = Int(size.height)
-        
-        targetWidth = width
-        targetHeight = height
-        
-        
-        if simulation.width == 0 {
-            rescale(downscale: Int(shared.simShared.downscale))
-        }
-    }
-    
-    func rescale(downscale: Int) {
-        simulation.resize(width: targetWidth / Int(downscale), height: targetHeight / Int(downscale))
+        simulation.setTargetSize(targetWidth: Int(size.width), targetHeight: Int(size.height))
     }
     
     
-    func encodeRenderPass(
-        commandBuffer: MTLCommandBuffer,
-        renderPass: MTLRenderPassDescriptor,
-        drawable: MTLDrawable,
-        texture: MTLTexture
-    ) {
-        let encoder = commandBuffer.makeRenderCommandEncoder(
-            descriptor: renderPass
-        )!
 
-        encoder.setRenderPipelineState(pipelineState)
-        
-        let sharedBufferPointer = sharedBuffer.contents().assumingMemoryBound(to: ShaderShared.self)
-        sharedBufferPointer.pointee = shared.shaderShared
-        
-        encoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
-        encoder.setVertexBuffer(sharedBuffer, offset: 0, index: 1)
-        
-        encoder.setFragmentTexture(texture, index: 0)
-
-        encoder.drawPrimitives(
-            type: .triangleStrip,
-            vertexStart: 0,
-            vertexCount: 4
-        )
-
-        encoder.endEncoding()
-    }
     
     func draw(in view: MTKView) {
         
@@ -140,17 +138,6 @@ class Renderer: NSObject, MTKViewDelegate {
             return
         }
         
-        if (shared.restart) {
-            print("Restarting simulation")
-            rescale(downscale: Int(shared.simShared.downscale))
-            
-            parent.shared.restart = false
-            shared.restart = false
-            return
-        }
-        
-        
-
         let commandBuffer = metalCommandQueue?.makeCommandBuffer()
         let renderPassDescriptor = view.currentRenderPassDescriptor
 
@@ -162,37 +149,76 @@ class Renderer: NSObject, MTKViewDelegate {
         
         let currentTime: Double = CACurrentMediaTime()
     
-        let dt = currentTime - lastFrameTime
-        parent.shared.simShared.dt = Float(dt)
+        let dt: Double = currentTime - lastFrameTime
         lastFrameTime = currentTime
-
+        
+        
+        simulation.shared.shaderShared.dt = Float(dt)
+        
         if (currentTime - lastFPSUpdate > timeFPSupdate) {
-            parent.shared.FPS = Int(Double(frameCount) / (currentTime - lastFPSUpdate))
+            parent.simulation.shared.FPS = Int(Double(frameCount) / (currentTime - lastFPSUpdate))
             lastFPSUpdate = currentTime
             frameCount = 0
         }
         frameCount += 1
         
-        
-        if (shared.step) {
-            parent.shared.step = false
-            simulation.encode(commandBuffer: commandBuffer!)
-        }
+        simulation.update(commandBuffer: commandBuffer!)
         
         
-        if (!shared.paused) {
-            if framesSinceLastUpdate > Int(shared.framesPerUpdate) {
-                simulation.encode(commandBuffer: commandBuffer!)
-                framesSinceLastUpdate = 0
-            }
-            framesSinceLastUpdate += 1
-        }
+
+        let encoder = commandBuffer?.makeRenderCommandEncoder(
+            descriptor: renderPassDescriptor!
+        )!
 
         
-        encodeRenderPass(commandBuffer: commandBuffer!, renderPass: renderPassDescriptor!, drawable: drawable, texture: simulation.texture!)
+        
+        if simulation.getIsSignedTexture() {
+            pipelineState = signedPipelineState
+        } else {
+            pipelineState = unsignedPipelineState
+        }
+        
+        
+        encoder?.setRenderPipelineState(pipelineState)
+        
+        let sharedBufferPointer = sharedBuffer.contents().assumingMemoryBound(to: ShaderShared.self)
+        sharedBufferPointer.pointee = simulation.shared.shaderShared
+        
+        encoder?.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
+        encoder?.setVertexBuffer(sharedBuffer, offset: 0, index: 1)
+        
+        
+        encoder?.setFragmentTexture(simulation.getTexture(), index: 0)
+
+        
+        encoder?.drawPrimitives(
+            type: .triangleStrip,
+            vertexStart: 0,
+            vertexCount: 4
+        )
+        
+        
+        if (simulation.shared.showLines) {
+            encoder?.setVertexTexture(simulation.solver.velocity.read, index: 0)
+            
+            encoder?.setRenderPipelineState(arrowPipelineState)
+            
+            let multiplier: Float = pow(2, simulation.shared.lineGridRes)
+            
+            var gridSize = vector_uint2(UInt32(Float(simulation.targetWidth) * multiplier), UInt32(Float(simulation.targetHeight) * multiplier))
+            encoder?.setVertexBytes(&gridSize, length: MemoryLayout<vector_uint2>.stride, index: 2)
+            
+            
+            // 3 Vertices in the arrow
+            encoder?.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3, instanceCount: (simulation.width * simulation.height))
+        }
+            
+        encoder?.endEncoding()
+        
         
         commandBuffer?.present(drawable)
         commandBuffer?.commit()
         
     }
+    
 }
